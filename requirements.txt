@@ -1,0 +1,11 @@
+streamlit
+pandas
+numpy
+matplotlib
+pytesseract
+Pillow
+PyPDF2
+python-docx
+langchain
+langchain-groq
+langchain-experimental
