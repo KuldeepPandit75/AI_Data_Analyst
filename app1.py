@@ -3,12 +3,13 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from langchain_groq import ChatGroq
-from langchain_classic.agents import initialize_agent, AgentType
+from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
 from langchain_classic.memory import ConversationBufferMemory
 # from langchain.agents import initialize_agent, AgentType
 from langchain_experimental.tools import PythonREPLTool
+from langchain_experimental.utilities import PythonREPL
 # from langchain.memory import ConversationBufferMemory
-from langchain_core.prompts import PromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder, PromptTemplate
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.chat_history import InMemoryChatMessageHistory
@@ -140,26 +141,32 @@ if uploaded_file:
         st.dataframe(data.head())
 
         repl_globals = {'pd': pd, 'np': np, 'plt': plt, 'df': data}
-        python_repl = PythonREPLTool(globals_dict=repl_globals)
+        python_repl = PythonREPLTool(python_repl=PythonREPL(_globals=repl_globals))
         tools = [python_repl]
-        memory = ConversationBufferMemory(return_messages=True)
+        memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
 
-        agent = initialize_agent(
+        prompt = ChatPromptTemplate.from_messages([
+            (
+                "system",
+                "You are a smart data analyst who can read files and answer questions. "
+                "The DataFrame `df` is already loaded in the Python environment along with `pd`, `np`, and `plt`. "
+                "If needed, you can also reload it using: {load_instruction}. "
+                "Use the Python_REPL tool to explore the data and answer all questions. "
+                "Always use print() to display results you want to inspect."
+            ),
+            MessagesPlaceholder(variable_name="chat_history", optional=True),
+            ("human", "{input}"),
+            MessagesPlaceholder(variable_name="agent_scratchpad"),
+        ]).partial(load_instruction=load_instruction)
+
+        agent = create_tool_calling_agent(llm=llm, tools=tools, prompt=prompt)
+        executor = AgentExecutor(
+            agent=agent,
             tools=tools,
-            llm=llm,
-            agent_type=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-            verbose=True,
             memory=memory,
+            verbose=True,
             handle_parsing_errors=True,
-            agent_kwargs={
-                "prefix": (
-                    "You are a smart data analyst who can read files and answer questions. "
-                    f"Load the DataFrame using: {load_instruction}. "
-                    "Use the Python_REPL tool to explore and answer all questions. "
-                )
-            }
         )
-        executor = agent
 
     else:
         st.subheader("📄 Text successfully extracted from the file.")
