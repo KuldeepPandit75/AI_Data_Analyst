@@ -112,7 +112,7 @@ def get_session_history(session_id: str) -> InMemoryChatMessageHistory:
     return session_histories[session_id]
 
 # ✅ Load LLM
-llm = ChatGroq(model="llama3-70b-8192", api_key=os.environ['GROQ_API_KEY'])
+llm = ChatGroq(model="openai/gpt-oss-120b", api_key=os.environ['GROQ_API_KEY'])
 
 # ✅ Global vars
 executor = None
