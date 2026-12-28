@@ -11,7 +11,8 @@ from langchain_experimental.tools import PythonREPLTool
 from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_core.messages import AIMessage, HumanMessage
-from langchain.memory import ChatMessageHistory
+from langchain_core.chat_history import InMemoryChatMessageHistory
+# from langchain.memory import ChatMessageHistory
 from PyPDF2 import PdfReader
 from PIL import Image
 import docx
@@ -105,9 +106,9 @@ def process_file(file_path, original_filename=None):
 
 # ✅ Store chat history across sessions
 session_histories = {}
-def get_session_history(session_id: str) -> ChatMessageHistory:
+def get_session_history(session_id: str) -> InMemoryChatMessageHistory:
     if session_id not in session_histories:
-        session_histories[session_id] = ChatMessageHistory()
+        session_histories[session_id] = InMemoryChatMessageHistory()
     return session_histories[session_id]
 
 # ✅ Load LLM
